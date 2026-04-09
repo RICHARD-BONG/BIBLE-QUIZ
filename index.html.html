@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>역대상 2탄 성경퀴즈</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body {
+  width:100%; height:100%;
+  font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo',sans-serif;
+  background:#3A8FBF;
+  overflow:hidden;
+}
+
+/* ══ 슬라이드 공통 ══ */
+.slide {
+  display:none;
+  width:100vw; height:100vh;
+  position:relative; overflow:hidden;
+}
+.slide.active { display:flex; }
+
+/* ══ 타이틀 슬라이드 ══ */
+#slide-title {
+  flex-direction:row;
+  background:linear-gradient(135deg,#B8E0F7 0%,#7EC8E3 45%,#3A8FBF 100%);
+}
+.title-deco {
+  position:absolute; border-radius:50%;
+  background:#fff; opacity:0.12;
+}
+.title-left {
+  flex:1; display:flex; flex-direction:column;
+  align-items:flex-start; justify-content:center;
+  padding:6vh 4vw 6vh 7vw; z-index:2;
+  gap:2vh;
+}
+.title-tag {
+  font-size:clamp(14px,1.6vw,22px); font-weight:800; color:#0A2D8F;
+  background:rgba(255,255,255,0.75); border-radius:30px;
+  padding:0.6vh 2vw; letter-spacing:2px; display:inline-block;
+}
+.title-main {
+  font-size:clamp(52px,8vw,110px); font-weight:900; color:#0A2D8F;
+  line-height:1.05;
+  text-shadow:0 3px 10px rgba(255,255,255,0.45);
+}
+.title-sub {
+  font-size:clamp(18px,2.2vw,30px); color:#1A4A88; font-weight:700;
+  letter-spacing:1px;
+}
+.start-btn {
+  margin-top:1vh;
+  padding:2vh 4vw; font-size:clamp(18px,2.4vw,34px); font-weight:900;
+  background:#0A2D8F; color:#fff; border:none;
+  border-radius:60px; cursor:pointer;
+  box-shadow:0 6px 24px rgba(10,45,143,0.45);
+  transition:transform 0.15s; letter-spacing:1px;
+}
+.start-btn:hover { transform:scale(1.05); }
+.title-right {
+  width:42vw; display:flex; align-items:center;
+  justify-content:center; position:relative;
+}
+
+/* ══ 문제 슬라이드 ══ */
+.quiz-slide {
+  flex-direction:row;
+  align-items:stretch;
+  background:#D6EEFF;
+}
+
+/* 왼쪽 메인 */
+.main-area {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:10vh 4vw 9vh 5vw;
+  position:relative;
+  gap:3vh;
+}
+
+.top-bar {
+  position:absolute; top:2.5vh; left:0; right:0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 5vw;
+}
+.progress-text {
+  font-size:clamp(16px,2vw,28px); color:#2A5A90; font-weight:800;
+  background:rgba(255,255,255,0.6); border-radius:20px; padding:0.4vh 1.6vw;
+}
+.phase-text {
+  font-size:clamp(16px,2vw,28px); color:#2A5A90; font-weight:800;
+  background:rgba(255,255,255,0.6); border-radius:20px; padding:0.4vh 1.6vw;
+}
+
+.q-badge {
+  font-size:clamp(18px,2.2vw,32px); font-weight:900; color:#fff;
+  background:#1A56A8; border-radius:40px;
+  padding:0.8vh 3vw; letter-spacing:1px;
+  box-shadow:0 4px 14px rgba(10,45,143,0.3);
+}
+
+.q-text {
+  font-size:clamp(26px,3.6vw,52px); font-weight:900; color:#0A2D8F;
+  text-align:center; line-height:1.5;
+  max-width:76vw;
+  word-break:keep-all;
+}
+
+.answer-box {
+  background:#2E8B57; border-radius:20px;
+  padding:2.2vh 4vw;
+  font-size:clamp(26px,3.6vw,52px); font-weight:900;
+  color:#000; text-align:center; opacity:0;
+  transform:translateY(16px) scale(0.96);
+  transition:opacity 0.45s ease, transform 0.45s ease;
+  min-width:30vw; max-width:76vw;
+  box-shadow:0 6px 24px rgba(46,139,87,0.35);
+  word-break:keep-all;
+}
+.answer-box.show { opacity:1; transform:translateY(0) scale(1); }
+
+/* 오른쪽 타이머 패널 */
+.timer-panel {
+  width:11vw; min-width:90px; max-width:140px;
+  background:rgba(255,255,255,0.55);
+  border-left:2px solid rgba(100,170,230,0.4);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:1.8vh; padding:3vh 0;
+}
+.timer-label {
+  font-size:clamp(11px,1.1vw,16px); color:#2A5A90; font-weight:800;
+  letter-spacing:1px; writing-mode:vertical-rl;
+  text-orientation:mixed; margin-bottom:0.8vh;
+}
+.dot {
+  width:clamp(44px,4.8vw,70px); height:clamp(44px,4.8vw,70px);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:clamp(18px,2vw,30px); font-weight:900;
+  transition:background 0.35s, color 0.35s, transform 0.2s;
+  background:#B8DEFF; color:#2A5A90; border:3px solid #88C0F0;
+}
+.dot.active     { background:#1A56A8; color:#fff; border-color:#0A2D8F; transform:scale(1.15); }
+.dot.done       { background:#2E8B57; color:#fff; border-color:#1F6B40; font-size:clamp(14px,1.6vw,24px); }
+.dot.ans-active { background:#F5A623; color:#fff; border-color:#D4881A; transform:scale(1.15); }
+.dot.ans-done   { background:#2E8B57; color:#fff; border-color:#1F6B40; font-size:clamp(14px,1.6vw,24px); }
+
+/* 컨트롤 버튼 (하단) */
+.ctrl-bar {
+  position:fixed; bottom:2vh; left:50%;
+  transform:translateX(-50%);
+  display:flex; gap:1.2vw; z-index:100;
+}
+.ctrl-btn {
+  padding:1.1vh 2.2vw; font-size:clamp(14px,1.6vw,22px); font-weight:800;
+  border:none; border-radius:40px; cursor:pointer;
+  background:rgba(255,255,255,0.92); color:#1A56A8;
+  box-shadow:0 3px 14px rgba(0,60,140,0.2);
+  transition:background 0.15s, transform 0.1s;
+}
+.ctrl-btn:hover { background:#fff; transform:scale(1.04); }
+
+/* 사운드 버튼 */
+.sound-btn {
+  position:fixed; top:2vh; right:2vw; z-index:200;
+  padding:1vh 2vw; font-size:clamp(13px,1.5vw,20px); font-weight:800;
+  border:none; border-radius:40px; cursor:pointer;
+  background:rgba(255,255,255,0.92); color:#1A56A8;
+  box-shadow:0 2px 12px rgba(0,60,140,0.18);
+}
+
+/* ══ 엔딩 슬라이드 ══ */
+#slide-end {
+  flex-direction:column; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,#7EC8E3 0%,#3A8FBF 100%);
+  gap:2.5vh;
+}
+.end-icon  { font-size:clamp(60px,10vw,130px); }
+.end-title {
+  font-size:clamp(40px,6.5vw,88px); font-weight:900; color:#fff;
+  text-shadow:0 4px 16px rgba(0,60,140,0.3);
+}
+.end-sub {
+  font-size:clamp(20px,2.6vw,36px); color:#E0F4FF; font-weight:700;
+}
+.restart-btn {
+  padding:2vh 4vw; font-size:clamp(18px,2.2vw,30px); font-weight:900;
+  background:#fff; color:#1A56A8; border:none;
+  border-radius:60px; cursor:pointer;
+  box-shadow:0 5px 20px rgba(0,60,140,0.25);
+  transition:transform 0.15s;
+}
+.restart-btn:hover { transform:scale(1.05); }
+</style>
+</head>
+<body>
+
+<button class="sound-btn" id="sound-btn">🔊 사운드 ON</button>
+
+<!-- ══ 타이틀 슬라이드 ══ -->
+<div class="slide active" id="slide-title">
+  <div class="title-deco" style="width:35vw;height:35vw;top:-10vw;right:5vw;"></div>
+  <div class="title-deco" style="width:18vw;height:18vw;bottom:-5vw;right:22vw;"></div>
+  <div class="title-deco" style="width:10vw;height:10vw;bottom:8vh;left:3vw;"></div>
+
+  <div class="title-left">
+    <div class="title-tag">📖 BIBLE QUIZ</div>
+    <div class="title-main">역대상<br>2탄</div>
+    <div class="title-sub">역대상 16~29장 · 총 30문제</div>
+    <button class="start-btn" id="start-btn">▶ 퀴즈 시작하기</button>
+  </div>
+
+  <div class="title-right">
+    <svg width="100%" height="100%" viewBox="0 0 310 420" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <g opacity="0.22" stroke="#fff" stroke-width="1.8">
+        <line x1="155" y1="95" x2="20"  y2="10"/>
+        <line x1="155" y1="95" x2="290" y2="10"/>
+        <line x1="155" y1="95" x2="5"   y2="120"/>
+        <line x1="155" y1="95" x2="305" y2="120"/>
+        <line x1="155" y1="95" x2="155" y2="5"/>
+        <line x1="155" y1="95" x2="55"  y2="180"/>
+        <line x1="155" y1="95" x2="255" y2="180"/>
+      </g>
+      <rect x="138" y="22" width="36" height="132" rx="8" fill="#fff" opacity="0.93"/>
+      <rect x="95"  y="54" width="120" height="34" rx="8" fill="#fff" opacity="0.93"/>
+      <circle cx="156" cy="88" r="32" fill="#FFE066" opacity="0.32"/>
+      <circle cx="156" cy="88" r="17" fill="#FFE066" opacity="0.26"/>
+      <rect x="56" y="212" width="200" height="152" rx="13" fill="#0A2D8F" opacity="0.28"/>
+      <rect x="52" y="204" width="200" height="152" rx="13" fill="#1A56A8"/>
+      <rect x="52" y="204" width="200" height="152" rx="13" fill="#fff" opacity="0.06"/>
+      <rect x="52" y="204" width="26"  height="152" rx="7" fill="#0A2D8F"/>
+      <rect x="246" y="211" width="5"  height="138" rx="2" fill="#C8E6FA" opacity="0.6"/>
+      <rect x="252" y="214" width="3"  height="132" rx="1" fill="#C8E6FA" opacity="0.38"/>
+      <rect x="78" y="244" width="156" height="5" rx="2" fill="#FFD700" opacity="0.92"/>
+      <rect x="78" y="256" width="114" height="3" rx="2" fill="#FFD700" opacity="0.58"/>
+      <rect x="78" y="265" width="134" height="2" rx="1" fill="#FFD700" opacity="0.38"/>
+      <text x="158" y="308" text-anchor="middle"
+            font-family="'Malgun Gothic','Apple SD Gothic Neo',sans-serif"
+            font-size="26" font-weight="900" fill="#FFD700" opacity="0.98">역  대  상</text>
+      <text x="158" y="338" text-anchor="middle"
+            font-family="'Malgun Gothic','Apple SD Gothic Neo',sans-serif"
+            font-size="18" font-weight="700" fill="#B8DEFF" opacity="0.92">16 ~ 29장</text>
+      <polygon points="172,204 185,204 185,242 178,234 172,242" fill="#E53935" opacity="0.96"/>
+      <g transform="translate(30,158) scale(0.75)" opacity="0.75" fill="#fff">
+        <ellipse cx="30" cy="20" rx="18" ry="10"/>
+        <ellipse cx="48" cy="16" rx="10" ry="6"/>
+        <polygon points="56,14 72,8 58,18"/>
+        <ellipse cx="22" cy="24" rx="8" ry="4"/>
+        <polygon points="14,24 8,28 14,30 20,28"/>
+      </g>
+      <circle cx="88"  cy="170" r="6" fill="#FFD700" opacity="0.82"/>
+      <circle cx="222" cy="178" r="5" fill="#FFD700" opacity="0.72"/>
+      <circle cx="50"  cy="196" r="4" fill="#FFE97A" opacity="0.68"/>
+      <circle cx="272" cy="162" r="7" fill="#FFD700" opacity="0.68"/>
+      <circle cx="248" cy="196" r="4" fill="#FFE97A" opacity="0.52"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ══ 문제 슬라이드 ══ -->
+<div class="slide quiz-slide" id="slide-quiz">
+  <div class="main-area">
+    <div class="top-bar">
+      <div class="progress-text" id="progress-text"></div>
+      <div class="phase-text"    id="phase-text"></div>
+    </div>
+    <div class="q-badge"    id="q-badge">문제 1</div>
+    <div class="q-text"     id="q-text"></div>
+    <div class="answer-box" id="answer-box"></div>
+  </div>
+  <div class="timer-panel" id="timer-panel"></div>
+</div>
+
+<!-- ══ 엔딩 슬라이드 ══ -->
+<div class="slide" id="slide-end">
+  <div class="end-icon">🎉</div>
+  <div class="end-title">수고하셨습니다!</div>
+  <div class="end-sub">역대상 2탄 · 30문제 완료</div>
+  <button class="restart-btn" id="restart-btn">↺ 다시 시작</button>
+</div>
+
+<!-- 하단 컨트롤 -->
+<div class="ctrl-bar">
+  <button class="ctrl-btn" id="btn-skip">⏭ 건너뛰기</button>
+  <button class="ctrl-btn" id="btn-answer">✅ 정답 보기</button>
+  <button class="ctrl-btn" id="btn-restart">↺ 처음으로</button>
+</div>
+
+<script>
+const quizData = [
+  { q:"다윗이 언약궤 앞에서 항상 감사와 찬양을 드리라고 맡긴 사람은 누구일까요?", a:"아삽과 그의 형제들" },
+  { q:"다윗이 하나님께 드린 시의 핵심 내용은 무엇일까요?", a:"여호와께 감사하고 그의 이름을 알리는 것" },
+  { q:"다윗이 언약궤 앞에서 제사를 드린 후 백성에게 나누어 준 것은 무엇일까요?", a:"떡과 고기와 건포도 떡" },
+  { q:"하나님이 다윗에게 성전을 짓지 못하게 하신 이유는 무엇일까요?", a:"전쟁을 많이 하고 피를 흘렸기 때문" },
+  { q:"하나님이 선택하신 성전 건축자는 누구일까요?", a:"솔로몬" },
+  { q:"다윗은 성전 건축을 위해 준비한 대표적인 재료는 무엇인가요?", a:"금과 은과 놋과 철과 나무" },
+  { q:"다윗은 성전 건축에 필요한 사람들을 어떻게 조직했을까요?", a:"레위인" },
+  { q:"레위인의 주요 역할 중 하나는 무엇일까요?", a:"하나님을 찬양하고 섬기는 것" },
+  { q:"다윗은 몇 세 이상의 레위인을 섬기게 했을까요?", a:"20세 이상" },
+  { q:"다윗은 제사장들을 몇 반열로 나누었을까요?", a:"24반열" },
+  { q:"성전 문지기의 역할은 무엇일까요?", a:"성전을 지키고 출입을 관리하는 것" },
+  { q:"다윗이 세운 음악으로 하나님을 섬기는 사람들의 특징은?", a:"악기를 연주하며 하나님을 찬양함" },
+  { q:"다윗은 군대를 몇 명 단위로 조직했을까요?", a:"24,000명" },
+  { q:"다윗이 각 지파를 다스리는 지도자들을 세운 것을 무엇이라 할까요?", a:"지파의 우두머리" },
+  { q:"다윗은 성전 건축을 위해 자신의 재산을 어떤 태도로 드렸을까요?", a:"기쁨과 자원함으로" },
+  { q:"백성들의 헌금 태도는 어떠했을까요?", a:"기쁨으로 자원하여 드림" },
+  { q:"다윗은 모든 것이 누구에게서 왔다고 고백했을까요?", a:"하나님" },
+  { q:"다윗은 하나님이 무엇을 보신다고 말했을까요?", a:"마음(중심)" },
+  { q:"다윗은 하나님께 무엇을 지켜 달라고 기도했을까요?", a:"백성의 마음이 하나님께 향하도록" },
+  { q:"다윗은 솔로몬에게 무엇을 지키라고 했을까요?", a:"하나님의 명령과 율법" },
+  { q:"다윗은 솔로몬에게 어떤 마음으로 하나님을 섬기라고 했을까요?", a:"온전한 마음과 기쁜 뜻으로" },
+  { q:"다윗은 성전 설계도를 누구에게 받았다고 했을까요?", a:"하나님의 감동" },
+  { q:"다윗이 솔로몬에게 두려워하지 말라고 격려한 이유는?", a:"하나님이 함께하시기 때문" },
+  { q:"다윗은 성전 건축에 필요한 기술자들을 어떻게 준비했을까요?", a:"이미 준비되어 있음" },
+  { q:"다윗은 하나님을 어떤 분으로 찬양했을까요?", a:"위대하고 능력 있으신 분" },
+  { q:"다윗은 부와 영광이 누구에게 속했다고 했을까요?", a:"하나님" },
+  { q:"다윗은 인생을 무엇이라 표현했나요?", a:"잠시 머무는 나그네" },
+  { q:"다윗은 하나님께 어떤 왕국을 고백했을까요?", a:"영원한 나라" },
+  { q:"다윗은 마지막에 무엇을 했을까요?", a:"하나님을 찬양하고 축복함" },
+  { q:"역대상 16~29장의 가장 큰 메시지는 무엇일까요?", a:"하나님 중심의 삶과 예배" },
+];
+
+/* ── 사운드 ── */
+let audioCtx=null, soundOn=true;
+function actx(){ if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+function beep(freq,type,vol,dur,delay=0){
+  const c=actx(),o=c.createOscillator(),g=c.createGain();
+  o.connect(g);g.connect(c.destination);
+  o.type=type;o.frequency.setValueAtTime(freq,c.currentTime+delay);
+  g.gain.setValueAtTime(vol,c.currentTime+delay);
+  g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+delay+dur);
+  o.start(c.currentTime+delay);o.stop(c.currentTime+delay+dur);
+}
+function playQuestion(){ if(!soundOn)return; beep(660,'sine',0.3,0.08); setTimeout(()=>beep(880,'sine',0.3,0.35),80); }
+function playTick()    { if(!soundOn)return; beep(440,'square',0.1,0.1); }
+function playAnswer()  { if(!soundOn)return; [523,659,784,1047].forEach((f,i)=>beep(f,'sine',0.25,0.35,i*0.13)); }
+function playEnd()     { if(!soundOn)return; [523,659,784,659,784,1047,784,1047].forEach((f,i)=>beep(f,'sine',0.28,0.35,i*0.17)); }
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('sound-btn').textContent=soundOn?'🔊 사운드 ON':'🔇 사운드 OFF';
+}
+
+/* ── 퀴즈 로직 ── */
+let current=0,phase='idle',timer=null,answerShown=false;
+const slides={
+  title:document.getElementById('slide-title'),
+  quiz :document.getElementById('slide-quiz'),
+  end  :document.getElementById('slide-end'),
+};
+function showSlide(n){ Object.values(slides).forEach(s=>s.classList.remove('active')); slides[n].classList.add('active'); }
+
+function buildDots(count,activeIdx,doneUpTo,type){
+  const panel=document.getElementById('timer-panel');
+  panel.innerHTML='';
+  const lbl=document.createElement('div');
+  lbl.className='timer-label';
+  lbl.textContent=type==='q'?'정답까지':'다음까지';
+  panel.appendChild(lbl);
+  for(let i=0;i<count;i++){
+    const d=document.createElement('div');
+    d.className='dot';
+    if(type==='q'){
+      if(i<doneUpTo){d.classList.add('done');d.textContent='✓';}
+      else if(i===activeIdx){d.classList.add('active');d.textContent=count-i;}
+      else{d.textContent=count-i;}
+    } else {
+      if(i<doneUpTo){d.classList.add('ans-done');d.textContent='✓';}
+      else if(i===activeIdx){d.classList.add('ans-active');d.textContent=count-i;}
+      else{d.textContent=count-i;}
+    }
+    panel.appendChild(d);
+  }
+}
+
+function showQuestion(idx){
+  if(idx>=quizData.length){playEnd();showSlide('end');return;}
+  clearInterval(timer);answerShown=false;phase='question';
+  showSlide('quiz');
+  const item=quizData[idx];
+  document.getElementById('q-badge').textContent='문제 '+(idx+1);
+  document.getElementById('q-text').textContent=item.q;
+  document.getElementById('progress-text').textContent=(idx+1)+' / '+quizData.length;
+  document.getElementById('phase-text').textContent='⏱ 생각해보세요!';
+  const ab=document.getElementById('answer-box');
+  ab.textContent='';ab.classList.remove('show');
+  playQuestion();
+  buildDots(5,4,0,'q');
+  let elapsed=0;
+  timer=setInterval(()=>{
+    elapsed++;playTick();
+    buildDots(5,4-elapsed,elapsed,'q');
+    if(elapsed>=5){clearInterval(timer);revealAnswer(idx);}
+  },1000);
+}
+
+function revealAnswer(idx){
+  if(answerShown)return;
+  answerShown=true;phase='answer';clearInterval(timer);
+  const ab=document.getElementById('answer-box');
+  ab.textContent='정답 : '+quizData[idx].a;
+  ab.classList.add('show');
+  document.getElementById('phase-text').textContent='✅ 정답 공개!';
+  playAnswer();
+  buildDots(3,2,0,'a');
+  let elapsed=0;
+  timer=setInterval(()=>{
+    elapsed++;playTick();
+    buildDots(3,2-elapsed,elapsed,'a');
+    if(elapsed>=3){clearInterval(timer);current++;showQuestion(current);}
+  },1000);
+}
+
+function startQuiz()   {current=0;showQuestion(current);}
+function skipCurrent() {clearInterval(timer);current++;showQuestion(current);}
+function showAnswerNow(){if(phase==='question'&&!answerShown){clearInterval(timer);revealAnswer(current);}}
+function restart()     {clearInterval(timer);current=0;phase='idle';showSlide('title');}
+
+/* ── 모든 버튼 이벤트: addEventListener 방식 ── */
+window.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('start-btn').addEventListener('click',   function(){ startQuiz(); });
+  document.getElementById('sound-btn').addEventListener('click',   function(){ toggleSound(); });
+  document.getElementById('restart-btn').addEventListener('click', function(){ restart(); });
+  document.getElementById('btn-skip').addEventListener('click',    function(){ skipCurrent(); });
+  document.getElementById('btn-answer').addEventListener('click',  function(){ showAnswerNow(); });
+  document.getElementById('btn-restart').addEventListener('click', function(){ restart(); });
+});
+</script>
+</body>
+</html>
